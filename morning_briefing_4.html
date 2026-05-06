@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luke's Briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0D0D0F;
+  --surface: #141416;
+  --surface2: #1C1C1F;
+  --surface3: #242428;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #EEEAE3;
+  --text-soft: #9B9690;
+  --text-faint: #55524E;
+  --gold: #D4A843;
+  --gold-dim: rgba(212,168,67,0.15);
+  --gold-glow: rgba(212,168,67,0.06);
+  --rust: #E06B45;
+  --blue: #5B9BD5;
+  --sage: #6BAF82;
+  --red: #E05555;
+}
+
+body {
+  font-family: 'Geist', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* subtle noise grain */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.4;
+}
+
+.wrap {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 20px 120px;
+}
+
+/* ── TOP PROGRESS BAR ── */
+#top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bar-label { font-size: 11px; color: var(--text-soft); white-space: nowrap; min-width: 120px; }
+.bar-track {
+  flex: 1;
+  height: 2px;
+  background: var(--surface3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--gold);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+.bar-sections {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.bar-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--surface3);
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+.bar-dot.done { background: var(--gold); }
+.bar-dot.loading {
+  background: var(--gold);
+  opacity: 0.4;
+  animation: pulse 1s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:0.9} }
+
+/* ── MASTHEAD ── */
+.masthead {
+  padding: 48px 0 32px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 28px;
+}
+.masthead-eyebrow {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+.masthead-title {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.masthead-sub { font-size: 13px; color: var(--text-soft); font-weight: 300; }
+.masthead-sub span { color: var(--text-faint); margin: 0 6px; }
+
+/* ── GRID ── */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.grid-full { grid-column: 1 / -1; }
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  transition: border-color 0.3s;
+}
+.card.loaded { border-color: var(--border2); }
+.card-label {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── WEATHER ── */
+.weather-main { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+.weather-icon { font-size: 32px; line-height: 1; }
+.weather-temp {
+  font-family: 'Instrument Serif', serif;
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text);
+}
+.weather-unit { font-size: 18px; color: var(--text-soft); }
+.weather-desc { font-size: 13px; color: var(--text-soft); margin-top: 5px; }
+.weather-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.weather-pill {
+  font-size: 11px;
+  font-weight: 400;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 4px 10px;
+  color: var(--text-soft);
+}
+
+/* ── CALENDAR ── */
+.event-list { display: flex; flex-direction: column; gap: 12px; }
+.event-item { display: flex; gap: 10px; align-items: flex-start; }
+.event-time { font-size: 11px; color: var(--text-faint); min-width: 54px; padding-top: 2px; text-align: right; flex-shrink: 0; font-weight: 400; }
+.event-dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: var(--gold); }
+.event-name { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--text); }
+.event-name a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border2); transition: color 0.15s, border-color 0.15s; }
+.event-name a:hover { color: var(--gold); border-color: var(--gold); }
+.event-loc { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+.no-events { font-size: 13px; color: var(--text-soft); font-style: italic; }
+
+/* ── NEWS ── */
+.news-section { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.news-section:first-child { padding-top: 0; }
+.news-section:last-child { border-bottom: none; padding-bottom: 0; }
+.news-tag {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tag-frc   { color: var(--rust); }
+.tag-pol   { color: var(--blue); }
+.tag-sport { color: var(--sage); }
+.tag-top   { color: var(--text-faint); }
+.news-hed {
+  font-family: 'Instrument Serif', serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text);
+}
+.news-hed a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border2); transition: color 0.15s, border-color 0.15s; }
+.news-hed a:hover { color: var(--gold); border-color: var(--gold); }
+.news-foot { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.news-src { font-size: 11px; color: var(--text-faint); }
+.read-more { font-size: 11px; color: var(--gold); text-decoration: none; opacity: 0.7; transition: opacity 0.15s; }
+.read-more:hover { opacity: 1; }
+
+/* ── QUOTE ── */
+.quote-card { border-left: 2px solid var(--gold); background: var(--gold-glow); }
+.quote-text {
+  font-family: 'Instrument Serif', serif;
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.65;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+.quote-attr { font-size: 12px; color: var(--text-soft); font-weight: 300; letter-spacing: 0.04em; }
+
+/* ── SKELETON ── */
+.skel {
+  background: linear-gradient(90deg, var(--surface2) 25%, var(--surface3) 50%, var(--surface2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+  border-radius: 5px;
+  display: block;
+  margin-bottom: 9px;
+}
+.skel:last-child { margin-bottom: 0; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ── SECTION DIVIDER ── */
+.section-divider {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin: 32px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── CHAT ── */
+.chat-wrap {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 700px;
+  padding: 12px 20px 20px;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  z-index: 50;
+}
+.chat-history {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: none;
+}
+.chat-history::-webkit-scrollbar { display: none; }
+.chat-msg {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  animation: fadeUp 0.25s ease both;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+.chat-msg.user {
+  align-self: flex-end;
+  background: var(--surface3);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-bottom-right-radius: 4px;
+}
+.chat-msg.assistant {
+  align-self: flex-start;
+  background: var(--gold-dim);
+  color: var(--text);
+  border: 1px solid rgba(212,168,67,0.2);
+  border-bottom-left-radius: 4px;
+}
+.chat-msg.assistant.thinking {
+  color: var(--text-soft);
+  font-style: italic;
+}
+.chat-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  padding: 6px 6px 6px 18px;
+  transition: border-color 0.2s;
+}
+.chat-row:focus-within { border-color: var(--gold); }
+#chat-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: 'Geist', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  caret-color: var(--gold);
+}
+#chat-input::placeholder { color: var(--text-faint); }
+#chat-send {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s, transform 0.1s;
+  color: #0D0D0F;
+  font-size: 14px;
+}
+#chat-send:hover { background: #e0b84d; }
+#chat-send:active { transform: scale(0.93); }
+#chat-send:disabled { background: var(--surface3); cursor: not-allowed; color: var(--text-faint); }
+
+/* ── FOOTER ── */
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: 12px;
+  display: none;
+}
+.footer a { color: var(--gold); text-decoration: none; opacity: 0.7; }
+.footer a:hover { opacity: 1; }
+
+@media (max-width: 520px) {
+  .grid { grid-template-columns: 1fr; }
+  .masthead-title { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP PROGRESS BAR -->
+<div id="top-bar">
+  <div class="bar-label" id="bar-label">Loading briefing…</div>
+  <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+  <div class="bar-sections">
+    <div class="bar-dot loading" id="dot-weather" title="Weather"></div>
+    <div class="bar-dot" id="dot-cal" title="Calendar"></div>
+    <div class="bar-dot" id="dot-news" title="News"></div>
+    <div class="bar-dot" id="dot-quote" title="Quote"></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- MASTHEAD -->
+  <header class="masthead">
+    <div class="masthead-eyebrow" id="date-line"></div>
+    <h1 class="masthead-title">Good morning, Luke.</h1>
+    <div class="masthead-sub">Collegeville, PA <span>·</span> Your personal briefing</div>
+  </header>
+
+  <!-- GRID -->
+  <div class="grid">
+
+    <div class="card" id="card-weather">
+      <div class="card-label">Weather</div>
+      <div id="weather-body">
+        <span class="skel" style="height:42px;width:55%;margin-bottom:12px"></span>
+        <span class="skel" style="height:12px;width:80%"></span>
+        <span class="skel" style="height:12px;width:55%;margin-top:6px"></span>
+      </div>
+    </div>
+
+    <div class="card" id="card-cal">
+      <div class="card-label">Today's schedule</div>
+      <div id="cal-body">
+        <span class="skel" style="height:13px;width:88%"></span>
+        <span class="skel" style="height:13px;width:66%"></span>
+        <span class="skel" style="height:13px;width:75%"></span>
+      </div>
+    </div>
+
+    <div class="card grid-full" id="card-news">
+      <div class="card-label">Today's headlines</div>
+      <div id="news-body">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div><span class="skel" style="height:9px;width:70px;margin-bottom:7px"></span><span class="skel" style="height:15px;width:93%"></span></div>
+          <div><span class="skel" style="height:9px;width:60px;margin-bottom:7px"></span><span class="skel" style="height:15px;width:82%"></span></div>
+          <div><span class="skel" style="height:9px;width:85px;margin-bottom:7px"></span><span class="skel" style="height:15px;width:88%"></span></div>
+          <div><span class="skel" style="height:9px;width:65px;margin-bottom:7px"></span><span class="skel" style="height:15px;width:77%"></span></div>
+          <div><span class="skel" style="height:9px;width:65px;margin-bottom:7px"></span><span class="skel" style="height:15px;width:80%"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card quote-card grid-full" id="card-quote">
+      <div class="card-label">For the day</div>
+      <div id="quote-body">
+        <span class="skel" style="height:18px;width:96%;margin-bottom:10px"></span>
+        <span class="skel" style="height:18px;width:74%;margin-bottom:14px"></span>
+        <span class="skel" style="height:12px;width:36%"></span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer" id="footer">
+    Last updated <span id="refresh-time"></span> · <a href="javascript:location.reload()">Refresh</a>
+  </div>
+
+  <!-- CHAT SPACER -->
+  <div style="height:100px"></div>
+
+</div>
+
+<!-- CHAT -->
+<div class="chat-wrap">
+  <div class="chat-history" id="chat-history"></div>
+  <div class="chat-row">
+    <input type="text" id="chat-input" placeholder="Ask me anything…" autocomplete="off">
+    <button id="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<script>
+// ── QUOTES ────────────────────────────────────────────────────────
+const QUOTES = [
+  {quote:"Do not wait to strike till the iron is hot; but make it hot by striking.",author:"William Butler Yeats"},
+  {quote:"It is not the mountain we conquer, but ourselves.",author:"Edmund Hillary"},
+  {quote:"You don't have to be great to start, but you have to start to be great.",author:"Zig Ziglar"},
+  {quote:"Energy and persistence conquer all things.",author:"Benjamin Franklin"},
+  {quote:"The only way to do great work is to love what you do.",author:"Steve Jobs"},
+  {quote:"Act as if what you do makes a difference. It does.",author:"William James"},
+  {quote:"What you get by achieving your goals is not as important as what you become.",author:"Thoreau"},
+  {quote:"Start where you are. Use what you have. Do what you can.",author:"Arthur Ashe"},
+  {quote:"He who is not courageous enough to take risks will accomplish nothing in life.",author:"Muhammad Ali"},
+  {quote:"The secret of getting ahead is getting started.",author:"Mark Twain"},
+  {quote:"You are never too old to set another goal or to dream a new dream.",author:"C.S. Lewis"},
+  {quote:"Hardships often prepare ordinary people for an extraordinary destiny.",author:"C.S. Lewis"},
+  {quote:"Believe you can and you're halfway there.",author:"Theodore Roosevelt"},
+  {quote:"In the middle of every difficulty lies opportunity.",author:"Albert Einstein"},
+  {quote:"It always seems impossible until it's done.",author:"Nelson Mandela"},
+  {quote:"Success is not final, failure is not fatal: it is the courage to continue that counts.",author:"Winston Churchill"},
+  {quote:"The future belongs to those who believe in the beauty of their dreams.",author:"Eleanor Roosevelt"},
+  {quote:"Don't watch the clock; do what it does. Keep going.",author:"Sam Levenson"},
+  {quote:"Push yourself, because no one else is going to do it for you.",author:"Anonymous"},
+  {quote:"Great things never come from comfort zones.",author:"Anonymous"},
+];
+function getQuote() {
+  const d = new Date();
+  return QUOTES[(d.getDate() + d.getMonth()) % QUOTES.length];
+}
+
+// ── DATE ──────────────────────────────────────────────────────────
+(function(){
+  const D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const d=new Date();
+  document.getElementById('date-line').textContent=`${D[d.getDay()]}, ${M[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+})();
+
+// ── PROGRESS ──────────────────────────────────────────────────────
+let doneCount = 0;
+const TOTAL = 4;
+function markDone(dotId, label) {
+  doneCount++;
+  const dot = document.getElementById(dotId);
+  dot.classList.remove('loading');
+  dot.classList.add('done');
+  const pct = Math.round((doneCount / TOTAL) * 100);
+  document.getElementById('bar-fill').style.width = pct + '%';
+  // activate next dot
+  const dots = ['dot-weather','dot-cal','dot-news','dot-quote'];
+  const nextIdx = dots.indexOf(dotId) + 1;
+  if (nextIdx < dots.length) dots.slice(nextIdx).forEach(d => {
+    if (!document.getElementById(d).classList.contains('done'))
+      document.getElementById(d).classList.add('loading');
+  });
+  if (doneCount === TOTAL) {
+    document.getElementById('bar-label').textContent = 'Ready';
+    document.getElementById('footer').style.display = 'block';
+    const now = new Date();
+    document.getElementById('refresh-time').textContent =
+      now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    setTimeout(()=>{ document.getElementById('top-bar').style.opacity='0.4'; },2000);
+  } else {
+    document.getElementById('bar-label').textContent = label || `${doneCount} of ${TOTAL} loaded`;
+  }
+}
+
+// ── WEATHER ──────────────────────────────────────────────────────
+async function fetchWeather() {
+  try {
+    const r = await fetch('https://wttr.in/Collegeville+PA?format=j1');
+    const j = await r.json();
+    const c = j.current_condition[0];
+    const t = j.weather[0];
+    const desc = c.weatherDesc[0].value;
+    const rain = Math.max(...t.hourly.map(h=>parseInt(h.chanceofrain||0)));
+    const icons = {sunny:'☀️',clear:'✨',cloud:'☁️',overcast:'☁️',mist:'🌫️',rain:'🌧️',drizzle:'🌦️',snow:'❄️',sleet:'🌨️',thunder:'⛈️',fog:'🌫️'};
+    let icon='🌤️';
+    for(const[k,v]of Object.entries(icons)){if(desc.toLowerCase().includes(k)){icon=v;break;}}
+    document.getElementById('weather-body').innerHTML=`
+      <div class="weather-main">
+        <span class="weather-icon">${icon}</span>
+        <div>
+          <div><span class="weather-temp">${c.temp_F}</span><span class="weather-unit">°F</span></div>
+          <div class="weather-desc">${desc}</div>
+        </div>
+      </div>
+      <div class="weather-pills" style="margin-top:12px">
+        <span class="weather-pill">↑ ${t.maxtempF}° / ↓ ${t.mintempF}°</span>
+        <span class="weather-pill">💧 ${rain}% rain</span>
+      </div>`;
+    document.getElementById('card-weather').classList.add('loaded');
+  } catch(e) {
+    document.getElementById('weather-body').innerHTML=`<div class="no-events">Couldn't load weather</div>`;
+  }
+  markDone('dot-weather', 'Calendar loading…');
+}
+
+// ── CALENDAR ──────────────────────────────────────────────────────
+async function fetchCalendar() {
+  try {
+    const today = new Date();
+    const dateStr = today.toISOString().split('T')[0];
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:800,
+        system:`Calendar assistant. List today's Google Calendar events for ${dateStr} America/New_York.
+Return ONLY a JSON array: [{"time":"9:00 AM","title":"Name","location":"Place or empty","event_id":"id or empty"}].
+If none return []. Raw JSON only — no markdown.`,
+        messages:[{role:'user',content:`Events for ${dateStr}. JSON only.`}],
+        mcp_servers:[{type:'url',url:'https://calendarmcp.googleapis.com/mcp/v1',name:'google-calendar'}]
+      })
+    });
+    const data = await r.json();
+    let events=[];
+    try {
+      const txt=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+      events=JSON.parse(txt.replace(/```json|```/g,'').trim());
+    } catch(e){}
+    const el=document.getElementById('cal-body');
+    if(!events||!events.length){
+      el.innerHTML=`<div class="no-events">No events today — open day!</div>`;
+    } else {
+      el.innerHTML=`<div class="event-list">${events.map(ev=>{
+        const link = ev.event_id
+          ? `https://calendar.google.com/calendar/r/eventedit/${ev.event_id}`
+          : `https://calendar.google.com/calendar/r/day`;
+        return `<div class="event-item">
+          <div class="event-time">${ev.time||''}</div>
+          <div class="event-dot"></div>
+          <div>
+            <div class="event-name"><a href="${link}" target="_blank" rel="noopener">${ev.title||'Event'}</a></div>
+            ${ev.location?`<div class="event-loc">📍 ${ev.location}</div>`:''}
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+    document.getElementById('card-cal').classList.add('loaded');
+  } catch(e) {
+    document.getElementById('cal-body').innerHTML=`<div class="no-events">Couldn't load calendar</div>`;
+  }
+  markDone('dot-cal', 'Headlines loading…');
+}
+
+// ── NEWS ──────────────────────────────────────────────────────────
+async function fetchNews() {
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1400,
+        system:`News curator. Search the web and return ONLY this exact JSON:
+{
+  "frc": {"headline":"...","source":"...","url":"https://..."},
+  "politics": {"headline":"...","source":"...","url":"https://..."},
+  "philly_sports": {"headline":"...","source":"...","url":"https://..."},
+  "top": [{"headline":"...","source":"...","url":"https://..."},{"headline":"...","source":"...","url":"https://..."}]
+}
+- frc: Search "FIRST Robotics Competition 2025" for latest results or news
+- politics: One major US or world politics headline from today
+- philly_sports: Eagles, Phillies, Sixers, or Flyers news from today
+- top: Two other major headlines from today
+- url: actual article URL
+Headlines max 14 words. Raw JSON only.`,
+        messages:[{role:'user',content:'Get todays news headlines. JSON only. Today is May 5 2026.'}],
+        tools:[{type:'web_search_20250305',name:'web_search'}]
+      })
+    });
+    const data = await r.json();
+    let news=null;
+    try {
+      const txt=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+      news=JSON.parse(txt.replace(/```json|```/g,'').trim());
+    } catch(e){}
+    if(!news) throw new Error('parse fail');
+    const sections=[
+      {tag:'🤖 FRC',cls:'tag-frc',d:news.frc},
+      {tag:'🏛️ Politics',cls:'tag-pol',d:news.politics},
+      {tag:'🦅 Philly Sports',cls:'tag-sport',d:news.philly_sports},
+      ...(news.top||[]).map(t=>({tag:'📰 Top Story',cls:'tag-top',d:t}))
+    ];
+    document.getElementById('news-body').innerHTML=sections.map(s=>`
+      <div class="news-section">
+        <div class="news-tag ${s.cls}">${s.tag}</div>
+        <div class="news-hed">${s.d?.url?`<a href="${s.d.url}" target="_blank" rel="noopener">${s.d.headline}</a>`:s.d?.headline||'—'}</div>
+        <div class="news-foot">
+          <span class="news-src">${s.d?.source||''}</span>
+          ${s.d?.url?`<a class="read-more" href="${s.d.url}" target="_blank" rel="noopener">↗ Read more</a>`:''}
+        </div>
+      </div>`).join('');
+    document.getElementById('card-news').classList.add('loaded');
+  } catch(e) {
+    document.getElementById('news-body').innerHTML=`<div class="no-events" style="padding:8px 0">Couldn't load headlines</div>`;
+  }
+  markDone('dot-news', 'Almost done…');
+}
+
+// ── QUOTE ─────────────────────────────────────────────────────────
+function fetchQuote() {
+  const q = getQuote();
+  document.getElementById('quote-body').innerHTML=`
+    <div class="quote-text">"${q.quote}"</div>
+    <div class="quote-attr">— ${q.author}</div>`;
+  document.getElementById('card-quote').classList.add('loaded');
+  markDone('dot-quote', 'All done!');
+}
+
+// ── INIT (PARALLEL) ───────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', ()=>{
+  // Quote is instant, fire everything else in parallel
+  fetchQuote();
+  fetchWeather();
+  fetchCalendar();
+  fetchNews();
+});
+
+// ── CHAT ──────────────────────────────────────────────────────────
+const chatHistory = [];
+
+function addMsg(role, text, thinking=false) {
+  const el = document.createElement('div');
+  el.className = `chat-msg ${role}${thinking?' thinking':''}`;
+  el.textContent = text;
+  document.getElementById('chat-history').appendChild(el);
+  el.scrollIntoView({behavior:'smooth', block:'end'});
+  return el;
+}
+
+document.getElementById('chat-input').addEventListener('keydown', e=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); }
+});
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const send = document.getElementById('chat-send');
+  const text = input.value.trim();
+  if(!text) return;
+
+  input.value = '';
+  send.disabled = true;
+  addMsg('user', text);
+  chatHistory.push({role:'user', content:text});
+
+  const thinking = addMsg('assistant', 'Thinking…', true);
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`You are Luke's personal AI assistant built into his morning briefing dashboard. 
+You're helpful, warm, direct, and concise. You know Luke is a student in Collegeville PA who is into FRC robotics and follows Philly sports.
+Keep responses conversational and relatively brief unless a detailed answer is needed.
+Today is ${new Date().toDateString()}.`,
+        messages: chatHistory
+      })
+    });
+    const data = await r.json();
+    const reply = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    thinking.textContent = reply;
+    thinking.classList.remove('thinking');
+    chatHistory.push({role:'assistant', content:reply});
+  } catch(e) {
+    thinking.textContent = 'Something went wrong — try again.';
+    thinking.classList.remove('thinking');
+  }
+
+  send.disabled = false;
+  input.focus();
+}
+</script>
+</body>
+</html>
